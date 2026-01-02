@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Savings App</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 min-h-screen flex items-center justify-center">
+
+<!-- LOGIN -->
+<div id="loginPage" class="w-full max-w-sm bg-white p-6 rounded-xl shadow-md">
+  <h1 class="text-2xl font-bold text-center mb-6">Login</h1>
+
+  <input id="username" type="text" placeholder="Email"
+    class="w-full border p-3 rounded mb-4" />
+
+  <input id="password" type="password" placeholder="Password"
+    class="w-full border p-3 rounded mb-4" />
+
+  <button id="loginBtn"
+    class="w-full bg-blue-600 text-white py-3 rounded">
+    Login
+  </button>
+
+  <p id="loginError" class="text-red-500 text-center mt-3"></p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardPage" class="hidden w-full max-w-5xl mx-4 mt-10">
+
+  <div class="bg-white p-4 rounded-xl shadow flex justify-between mb-4">
+    <h2 class="text-xl font-bold">Savings Dashboard</h2>
+    <button id="logoutBtn" class="bg-red-500 text-white px-4 py-2 rounded">
+      Logout
+    </button>
+  </div>
+
+  <!-- STATS -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+    <div class="bg-purple-500 text-white p-4 rounded">
+      <p>Total People</p>
+      <h3 id="totalPeople" class="text-2xl font-bold">0</h3>
+    </div>
+
+    <div class="bg-pink-500 text-white p-4 rounded">
+      <p>Total Savings</p>
+      <h3 id="totalAmount" class="text-2xl font-bold">₦0</h3>
+    </div>
+
+    <div class="bg-indigo-500 text-white p-4 rounded">
+      <p>Last Update</p>
+      <h3 id="lastUpdate">—</h3>
+    </div>
+  </div>
+
+  <!-- ADD -->
+  <div class="bg-white p-4 rounded-xl shadow mb-4">
+    <h3 class="font-semibold mb-3">Add / Update Savings</h3>
+
+    <div class="grid sm:grid-cols-3 gap-3">
+      <input id="nameInput" placeholder="Name" class="border p-3 rounded" />
+      <input id="amountInput" type="number" placeholder="Amount" class="border p-3 rounded" />
+
+      <button id="addBtn" class="bg-blue-600 text-white rounded py-3">
+        Add / Update
+      </button>
+    </div>
+  </div>
+
+  <!-- RECORDS -->
+  <div id="tableBody" class="space-y-3 text-center text-gray-500">
+    No records yet
+  </div>
+
+</div>
+
+<script>
+const BACKEND_URL = "http://localhost:5000";
+
+const loginPage = document.getElementById("loginPage");
+const dashboardPage = document.getElementById("dashboardPage");
+
+const loginBtn = document.getElementById("loginBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+
+const nameInput = document.getElementById("nameInput");
+const amountInput = document.getElementById("amountInput");
+const addBtn = document.getElementById("addBtn");
+
+const tableBody = document.getElementById("tableBody");
+
+const totalPeople = document.getElementById("totalPeople");
+const totalAmount = document.getElementById("totalAmount");
+const lastUpdate = document.getElementById("lastUpdate");
+
+/* ---------- LOGIN ---------- */
+loginBtn.onclick = async () => {
+  const email = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+
+  const res = await fetch(`${BACKEND_URL}/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password })
+  });
+
+  const data = await res.json();
+
+  if (!data.success) {
+    document.getElementById("loginError").textContent = "Wrong login details";
+    return;
+  }
+
+  sessionStorage.setItem("loggedIn", "true");
+  loginPage.classList.add("hidden");
+  dashboardPage.classList.remove("hidden");
+  loadSavers();
+};
+
+/* ---------- LOGOUT ---------- */
+logoutBtn.onclick = () => {
+  sessionStorage.removeItem("loggedIn");
+  dashboardPage.classList.add("hidden");
+  loginPage.classList.remove("hidden");
+};
+
+/* ---------- LOAD SAVERS ---------- */
+async function loadSavers() {
+  const res = await fetch(`${BACKEND_URL}/savers`);
+  const savers = await res.json();
+
+  tableBody.innerHTML = "";
+
+  if (!savers.length) {
+    tableBody.innerHTML = "<p class='text-gray-500 text-center'>No savings yet</p>";
+    totalPeople.textContent = 0;
+    totalAmount.textContent = "₦0";
+    lastUpdate.textContent = "—";
+    return;
+  }
+
+  let grandTotal = 0;
+
+  savers.forEach(s => {
+    grandTotal += s.total;
+
+    const historyHTML = s.history
+      .slice()
+      .reverse()
+      .map(h => `
+        <div class="text-sm text-gray-600 flex justify-between">
+          <span>₦${h.amount}</span>
+          <span>${new Date(h.date).toLocaleDateString()}</span>
+        </div>
+      `)
+      .join("");
+
+    const card = document.createElement("div");
+    card.className = "bg-white rounded-xl p-4 shadow";
+
+    card.innerHTML = `
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="font-bold text-lg">${s.name}</h3>
+        <span class="text-green-600 font-bold text-lg">₦${s.total}</span>
+      </div>
+
+      <div class="border-t pt-2 space-y-1">
+        ${historyHTML}
+      </div>
+    `;
+
+    tableBody.appendChild(card);
+  });
+
+  totalPeople.textContent = savers.length;
+  totalAmount.textContent = "₦" + grandTotal;
+  lastUpdate.textContent = new Date().toLocaleDateString();
+}
+
+  document.querySelectorAll(".deleteBtn").forEach(btn => {
+    btn.onclick = async () => {
+      await fetch(`${BACKEND_URL}/savers/${btn.dataset.id}`, {
+        method: "DELETE"
+      });
+      loadSavers();
+    };
+  });
+
+
+/* ---------- ADD SAVER ---------- */
+addBtn.onclick = async () => {
+  if (!nameInput.value || !amountInput.value) {
+    alert("Fill all fields");
+    return;
+  }
+
+  await fetch(`${BACKEND_URL}/savers`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: nameInput.value,
+      amount: Number(amountInput.value)
+    })
+  });
+
+  nameInput.value = "";
+  amountInput.value = "";
+
+  loadSavers();
+};
+
+/* AUTO LOGIN */
+window.onload = () => {
+  if (sessionStorage.getItem("loggedIn") === "true") {
+    loginPage.classList.add("hidden");
+    dashboardPage.classList.remove("hidden");
+    loadSavers();
+  }
+};
+</script>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "users": [
+    {
+      "username": "admin",
+      "password": "1234"
+    }
+  ],
+  "savers": [
+    {
+      "name": "stephen",
+      "amount": 100000,
+      "date": "1/1/2026"
+    },
+    {
+      "name": "solomon",
+      "amount": 100000,
+      "date": "1/1/2026"
+    },
+    {
+      "name": "samuel",
+      "amount": 120000,
+      "date": "1/1/2026"
+    }
+  ]
+}
